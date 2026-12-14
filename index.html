@@ -23089,7 +23089,7 @@ function c2uM1(d,t,cv){ const {x,W,H}=cv, top=44, bot=H-44, lw=230, rw=380, mx=l
   // radar sweep from the C2V
   const a=t*1.6; x.strokeStyle='rgba(120,235,170,.28)'; x.lineWidth=2; x.beginPath(); x.moveTo(c2x,c2y); x.lineTo(c2x+Math.cos(a)*mw,c2y+Math.sin(a)*mw); x.stroke();
   // interceptors: from the platform to their track (friendly, blue dashed), the interceptor itself
-  d.T.forEach((R,i)=>{ if(t<R.tL||(R.hit&&t>=R.tI+1)) return; const q=R.ipos?R.ipos.clone():stIntPos(R,Math.min(t,R.tI)), [ix,iy]=M(q), [tx,ty]=M(R.hit?R.K:c2Pos(R,t));
+  d.T.forEach((R,i)=>{ if(t<R.tL||(R.hit&&t>=R.tI+1)||(!R.ipos&&!R.mat)) return; const q=R.ipos?R.ipos.clone():stIntPos(R,Math.min(t,R.tI)), [ix,iy]=M(q), [tx,ty]=M(R.hit?R.K:c2Pos(R,t));
     x.strokeStyle=C2C.blue; x.setLineDash([4,4]); x.lineWidth=1.4; x.beginPath(); x.moveTo(ix,iy); x.lineTo(tx,ty); x.stroke(); x.setLineDash([]);
     x.fillStyle=C2C.blue; x.beginPath(); x.arc(ix,iy,5,0,7); x.fill(); c2Box(x,ix+8,iy-9,92,18,'rgba(8,20,32,.85)',C2C.blue); c2Txt(x,'I-'+(i+1)+' → '+R.id,ix+13,iy+4,C2C.white,C2F(700,11,'m')); });
   // tracks: history, a 30 s prediction, the symbol and its label box
@@ -23264,7 +23264,7 @@ function c2uUpd(d,t){ if(!C2U.on||!d.vans) return; const dueF=(k,hz)=>{ const l=
         const up=V(0,1,0).applyQuaternion(qw), from=ic.getWorldPosition(V()).addScaledVector(up,.5), q=R.hit?R.K:c2Pos(R,t);
         const look=from.clone().addScaledVector(up,10), upv=fl?V(1,0,0).applyQuaternion(qw):w.g.localToWorld(V(-1,0,0)).sub(w.g.getWorldPosition(V()));
         c2uRender(key,from,look,74,false,d,[R.fl,R.ic],upv);
-        const dist=from.distanceTo(q), v=fl?(R.ivel?R.ivel.clone():stIntPos(R,Math.min(R.tI,t+.05)).sub(stIntPos(R,t)).multiplyScalar(20)):V();
+        const dist=from.distanceTo(q), v=fl?(R.ivel?R.ivel.clone():R.mat?stIntPos(R,Math.min(R.tI,t+.05)).sub(stIntPos(R,t)).multiplyScalar(20):V()):V();   /* v62: after a seek the area demo has no velocity for one frame */
         C2U[key]={hdg:fl?(Math.atan2(v.x,-v.z)*180/Math.PI+360)%360:(Math.atan2(-(w.g.localToWorld(V(-1,0,0)).x-w.g.position.x),0)*0+180),spd:Math.min(338+(t*7%7),v.length()*C2U.K/C2U.KT*3.6),alt:fl?Math.max(0,from.y-ucH(from.x,from.z)-.5)*C2U.K*.25:0,rng:dist*C2U.K,box:fl?c2uProj(q,640-24,720-100-176-26,Math.max(.02,Math.min(.3,3/dist))):null}; }
       o.fpv=C2U.feeds[key]&&C2U.feeds[key].c; o.fpvD=C2U[key];
       if(dueF(w.k+'m'+k,8)) c2uM2(d,t,cv,o); }); }); }
@@ -23494,17 +23494,17 @@ function mrpHide(){ if(MRP.el) MRP.el.hidden=true; }
 const MPL={stage:false,errs:0};
 function mplErr(k,e){ if(MPL.errs++<6) console.warn('polish',k,e); }
 { const st=document.createElement('style'); st.id='mpl-css'; st.textContent=`
-html.mstage{--panel-w:0.01px}   /* not 0: the layout reads it with a default for 0 */
-html.mstage .panel,html.mstage .viewbar,html.mstage #envDock,html.mstage .envdock,html.mstage .title,html.mstage .pcx-sum,html.mstage .sheet-handle{opacity:0!important;pointer-events:none!important;visibility:hidden!important}
-html.mstage .dbar{width:min(330px,calc(100vw - 64px))!important}
-html.mstage #c{transition:none}
-html.mstage .dbar .tm6-f{display:grid!important;grid-template-columns:76px 1fr!important}
-html.mstage .mu-pip{left:auto;right:28px;bottom:28px}
+html.mur-stage{--panel-w:0.01px}   /* not 0: the layout reads it with a default for 0 */
+html.mur-stage .panel,html.mur-stage .viewbar,html.mur-stage #envDock,html.mur-stage .envdock,html.mur-stage .title,html.mur-stage .pcx-sum,html.mur-stage .sheet-handle{opacity:0!important;pointer-events:none!important;visibility:hidden!important}
+html.mur-stage .dbar{width:min(330px,calc(100vw - 64px))!important}
+html.mur-stage #c{transition:none}
+html.mur-stage .dbar .tm6-f{display:grid!important;grid-template-columns:76px 1fr!important}
+html.mur-stage .mu-pip{left:auto;right:28px;bottom:28px}
 #mplFade{position:fixed;inset:0;background:#05090c;opacity:0;pointer-events:none;z-index:3;transition:opacity .35s ease}
 #mplFade.on{opacity:1}`; document.head.appendChild(st); }
 const MPLF=document.createElement('div'); MPLF.id='mplFade'; document.body.appendChild(MPLF);
 function mplStage(on){ on=!!on; if(on===MPL.stage) return; MPL.stage=on;
-  try{ document.documentElement.classList.toggle('mstage',on); window.dispatchEvent(new Event('resize')); resize(); }catch(e){ mplErr('stage',e); } }   // the layout reads the panel width on resize
+  try{ document.documentElement.classList.toggle('mur-stage',on); window.dispatchEvent(new Event('resize')); resize(); }catch(e){ mplErr('stage',e); } }   // the layout reads the panel width on resize
 { const _ds=demoStart; demoStart=function(){ const r=_ds.apply(this,arguments); try{ if(isM()&&DEMO.on) mplStage(true); }catch(e){ mplErr('start',e); } return r; }; }
 { const _st=demoStop; demoStop=function(){ mplStage(false); return _st.apply(this,arguments); }; }
 // at the end the engagement record stays over the full view; the panel comes back when it is closed (or on Stop / Exit)
@@ -23705,6 +23705,159 @@ const mplZ=()=>parseFloat(document.documentElement.style.zoom)||1;
 addEventListener('resize',()=>{ try{ mrpPlace(); }catch(e){} });   // the record's own resize listener holds the unwrapped function
 { const _p=v30CardPlace; v30CardPlace=function(card){ const r=_p.apply(this,arguments); try{ const z=mplZ(); if(z>1){ const v=parseFloat(card.style.left); if(isFinite(v)) card.style.left=(v/z)+'px'; } }catch(e){} return r; }; }
 /*MUR-POLISH-END*/
+/*MUR-UNSLOP*/
+/* =====================================================================
+   v62: design polish pass after unslop by Damir Sokolovsky (@heydamir, github.com/heydamir/unslop, CC BY 4.0).
+   Polish mode: the page already follows Czechia Systems' identity (navy, teal, Space Grotesk + Space Mono, square
+   controls, the cut-corner tiles, the pill view switch), so the brand stays and only the tells go.
+   Direction
+   - Product: a configurator in which defence buyers put MURMUS together (one van, a complex of three, several
+     complexes) and watch it stop a drone raid
+   - Character: exact, steady, serious
+   - World: a command vehicle at night: radar scopes, C2 screens, navy, instrument teal
+   - Moments: the 3D vehicles with the live demonstration, the C2 screen and the engagement record
+   - Signature: mono figures and track tags (T-0511), the cut-corner tile on cards only
+   Passes
+   1 spacing   one 4 px rhythm in the cards and the demonstration card
+   2 colour    one navy ramp, three text roles; teal only on the main action, the selection, progress and the live dot;
+               neon greens toned into the palette; hairlines at ~12 %
+   3 icons     the ▶ glyph becomes a line icon; no text symbols as icons
+   4 copy      units lowercase (km, km/h), labels in sentence case
+   5 type      weights 400 / 500 (the brand's light 300 headline stays), no uppercase tracked labels, tabular figures
+   6 layout    the demonstration card: caption first, Stop as the one main action, the rest quiet
+   7 details   square corners everywhere the brand is square (no stray 2-10 px radii), quiet chapter line
+   8 visuals   the 3D callouts become light navy tags with a hairline, the meaning colour kept as a thin bar
+   9 motion    the idle "touch to start" pulse stops (only live things move); one easing curve
+   ===================================================================== */
+(function(){
+const ON=()=>document.documentElement.classList.contains('mur-solo');
+const st=document.createElement('style'); st.id='mur-unslop'; st.textContent=`
+:root.mur-solo{
+  --u-fg:#f2f6f7; --u-sec:#aeced6; --u-mut:#86a9b3;              /* three text roles (muted 5.6:1 on #022736) */
+  --u-s0:#011a25; --u-s1:#022736; --u-s2:#06303f; --u-s3:#0a3d52;  /* one navy ramp: deepest, page, card, raised */
+  --u-line:rgba(174,206,214,.12); --u-line2:rgba(174,206,214,.22);
+  --u-pos:#4cc38a; --u-neg:#e5484d; --u-ease:cubic-bezier(.22,1,.36,1);
+  --muted:var(--u-sec); --faint:var(--u-mut); --line:var(--u-line); --line-strong:var(--u-line2) }
+
+/* ---- type: sentence case, two weights, figures in tabular mono ---- */
+.mur-solo :is(.eyebrow,.kicker,.group-h,.db-title,.tm6-f dt,.dshud .dh-k,.badge,.tm-facts span,.tm-facts small,.mrp h3,.brand-sub){text-transform:none!important;letter-spacing:0!important}
+.mur-solo .eyebrow{font:400 12px/1.3 var(--font-mono)!important;color:var(--u-sec)!important}
+.mur-solo .group-h{font:400 12px/1.2 var(--font-mono)!important;color:var(--u-mut)!important}
+.mur-solo .group-h .tm-n{color:var(--u-mut)}
+.mur-solo .brand-sub{font:500 11px/1 var(--font-mono)!important}
+.mur-solo .tm-facts b{font:500 clamp(16px,1.45vw,19px)/1 var(--font-mono)!important;text-transform:none!important;letter-spacing:0!important;font-stretch:100%!important;font-variant-numeric:tabular-nums}
+.mur-solo .tm-facts>div{padding:12px!important;gap:4px!important;background:rgba(1,26,37,.5)!important}
+.mur-solo :is(.pcx-acc-h,.pane-title,#summary h3){font-weight:500!important;letter-spacing:0!important}
+.mur-solo.pcx .pcx-acc-h{font-size:18px!important}
+.mur-solo :is(.badge,.dshud .dh-k){font-weight:500!important}
+.mur-solo :is(.code,.tm6-f dd,.mrp .st b,.mrp li time,.v30-concl b){font-variant-numeric:tabular-nums}
+.mur-solo .mname{font-weight:500}
+/* the configuration name under MURMUS: secondary text, not a second accent */
+.mur-solo.pcx .title .mission-name{color:var(--u-sec)!important;box-shadow:none!important;background:none!important;padding:0!important;margin-left:0!important}
+
+/* ---- colour: teal only where it means something ---- */
+.mur-solo .pcx-link{color:var(--u-fg)!important;text-decoration-color:var(--u-line2)!important}
+.mur-solo .tg[aria-pressed="true"]{border-color:var(--u-line2)!important}
+.mur-solo .dbar.done .db-dot{background:var(--u-pos)!important;animation:none!important}
+.mur-solo .dbar.idle .db-dot{background:var(--u-mut)!important}
+.mur-solo .tm6-ok{color:var(--u-pos)!important;text-transform:none!important;letter-spacing:0!important}
+
+/* ---- the demonstration card ---- */
+.mur-solo .dbar{background:rgba(2,39,54,.92)!important;border-color:var(--u-line2)!important}
+.mur-solo .db-row{padding:16px!important;gap:12px 8px!important}
+.mur-solo .db-txt{gap:4px!important}
+.mur-solo .db-title{font:400 12px/1.3 var(--font-mono)!important;color:var(--u-mut)!important}
+.mur-solo .db-cap{font:500 15px/1.35 var(--font-body)!important;color:var(--u-fg)!important}
+.mur-solo .db-note{font:400 11px/1.35 var(--font-body)!important;color:var(--u-mut)!important;letter-spacing:0!important}
+.mur-solo .dbar .btn{min-height:36px!important;font-weight:500!important;transition:background-color .15s var(--u-ease),border-color .15s var(--u-ease),color .15s var(--u-ease)!important}
+.mur-solo .dbar .db-msnd{background:transparent!important;border:1px solid var(--u-line2)!important;color:var(--u-sec)!important}
+.mur-solo .dbar .db-msnd[aria-pressed="false"]{color:var(--u-mut)!important}
+.mur-solo .dbar .db-btn svg{width:14px;height:14px;margin-right:8px;vertical-align:-2px}
+/* chapter and now: one quiet line, not two boxed fields */
+.mur-solo .tm6{padding:0 16px 4px!important}
+.mur-solo .tm6-f{background:none!important;border:0!important;border-radius:0!important;display:flex!important;gap:16px!important;margin:0!important}
+.mur-solo .tm6-f div{background:none!important;padding:0!important}
+.mur-solo .tm6-f dt{font:400 11px/1.2 var(--font-mono)!important;color:var(--u-mut)!important}
+.mur-solo .tm6-f dd{font:500 13px/1.3 var(--font-mono)!important;color:var(--u-fg)!important;margin-top:2px!important}
+/* pause / next chapter / restart / exit: quiet text buttons, Stop stays the main action */
+.mur-solo .ms-ctl{gap:4px!important;margin:8px 0 8px!important}
+.mur-solo .ms-ctl .btn{flex:0 1 auto!important;background:transparent!important;border:1px solid transparent!important;color:var(--u-sec)!important;padding:6px 10px!important;min-height:32px!important;font-size:12px!important}
+.mur-solo .ms-ctl .btn:hover{background:rgba(174,206,214,.08)!important;color:var(--u-fg)!important}
+.mur-solo .ms-ctl .btn:focus-visible{outline:2px solid var(--u-fg);outline-offset:1px}
+.mur-solo .ms-ctl .btn:first-child{margin-left:-10px}
+.mur-solo .db-prog{height:2px!important;background:var(--u-line)!important}
+.mur-solo .db-cta{color:var(--u-s1)!important}
+
+/* phones: the caption gets the full width, the two buttons share the row below it */
+@media (max-width:600px){
+  .mur-solo .db-row{flex-wrap:wrap!important;padding:12px!important;gap:8px!important}
+  .mur-solo .db-txt{flex:1 1 calc(100% - 24px)!important}
+  .mur-solo .db-cap{-webkit-line-clamp:3!important;font-size:14px!important}
+  .mur-solo .dbar .db-msnd,.mur-solo .dbar .db-btn{flex:1 1 0!important}
+  .mur-solo .tm6{padding:0 12px 4px!important}
+  .mur-solo .ms-ctl .btn{padding:6px 8px!important}
+  .mur-solo .ms-ctl .btn:first-child{margin-left:-8px}
+  .mur-solo.mur-stage .dbar{width:calc(100vw - 16px)!important} }
+
+/* ---- details: square where the brand is square ---- */
+.mur-solo :is(.tm-facts,.tm6-f,.badge,.micon,.mrp,.mrp .st div,.mrp button,.v30-concl,.mu-pip,.dshud,.hs,.code,.dlg,.dlg-b,.mcard){border-radius:0!important}
+.mur-solo .micon{background:rgba(174,206,214,.06)!important}
+
+/* ---- the engagement record ---- */
+.mur-solo .mrp{background:rgba(2,39,54,.96)!important;border:1px solid var(--u-line2)!important;box-shadow:0 12px 32px rgba(1,26,37,.5)!important;font-family:var(--font-body)!important}
+.mur-solo .mrp h3{font:500 13px/1.3 var(--font-mono)!important;color:var(--u-fg)!important;padding:16px 16px 4px!important}
+.mur-solo .mrp .sub{padding:0 16px 12px!important;color:var(--u-mut)!important;font-size:12px!important}
+.mur-solo .mrp .st{gap:1px!important;padding:0!important;margin:0 16px 12px!important;background:var(--u-line)!important;border:1px solid var(--u-line)!important}
+.mur-solo .mrp .st div{background:var(--u-s1)!important;border:0!important;padding:8px 12px!important;color:var(--u-mut);font-size:12px}
+.mur-solo .mrp .st b{font:500 20px/1.2 var(--font-mono)!important;color:var(--u-fg)!important;margin-top:2px}
+.mur-solo .mrp ol{padding:0 16px!important;border-top:1px solid var(--u-line)!important}
+.mur-solo .mrp li{border-bottom:1px solid var(--u-line)!important;padding:6px 0!important;font-size:12px!important;color:var(--u-sec)}
+.mur-solo .mrp li time{color:var(--u-mut)!important}
+.mur-solo .mrp .note{padding:8px 16px 0!important;color:var(--u-mut)!important;font-size:11px!important}
+.mur-solo .mrp .bt{padding:12px 16px 16px!important;gap:8px!important}
+.mur-solo .mrp button{font:500 13px var(--font-body)!important;min-height:36px;background:transparent!important;border:1px solid var(--u-line2)!important;color:var(--u-fg)!important;transition:background-color .15s var(--u-ease)}
+.mur-solo .mrp button:hover{background:rgba(174,206,214,.08)!important}
+/* at the end one main action, Request a demo; replaying is secondary everywhere */
+.mur-solo .mrp button.p{background:transparent!important;border-color:var(--u-line2)!important;color:var(--u-fg)!important}
+.mur-solo .dbar.done .db-btn{background:transparent!important;border:1px solid var(--u-line2)!important;color:var(--u-fg)!important}
+.mur-solo .dbar.done .db-btn:hover{background:rgba(174,206,214,.08)!important}
+
+/* ---- the outcome card and the HUD ---- */
+.mur-solo .v30-concl{background:rgba(2,39,54,.92)!important;border:1px solid var(--u-line2)!important;padding:12px 16px!important}
+.mur-solo .v30-concl b{font:500 15px/1.3 var(--font-body)!important}
+.mur-solo .v30-concl span{color:var(--u-mut)!important;font-size:11px!important}
+.mur-solo .dshud{background:rgba(2,39,54,.9)!important;border-color:var(--u-line2)!important}
+
+/* ---- motion: nothing loops unless it is live ---- */
+.mur-solo .mu-att .tp{animation:none!important;letter-spacing:0!important;text-transform:none!important}
+`;
+document.head.appendChild(st);
+
+// copy: units in the key figures as written (km, km/h), not shouted by the old uppercase rule
+// (the rule is gone; the text itself is fixed here in case a source string was typed in capitals)
+function fixFigures(){ if(!ON()) return; document.querySelectorAll('.tm-facts b').forEach(b=>{ const t=b.textContent; const u=t.replace(/\b(\d[\d.,]*\s*)KM\/H\b/g,'$1km/h').replace(/\b(\d[\d.,]*\s*)KM\b/g,'$1km').replace(/\b(\d[\d.,]*\s*)KG\b/g,'$1kg');
+    if(u!==t) b.textContent=u; }); }
+
+// icons: the play glyph in the demonstration button becomes a line icon (lucide "play", 1.5 stroke)
+const PLAY='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>';
+// copy: short lines (captions, headings) end without a period; paragraphs of several sentences keep theirs
+function fixPeriods(){ if(!ON()) return; try{ DB.querySelectorAll('.db-cap,.tm6 p').forEach(e=>{ if(e.children.length>1) return; const n=[...e.childNodes].reverse().find(c=>c.nodeType===3&&c.nodeValue.trim()); if(!n) return;
+      const t=n.nodeValue; if(/[^.]\.\s*$/.test(t)&&!/\.\s+\S/.test(t.trim())) n.nodeValue=t.replace(/\.\s*$/,''); }); }catch(e){} }
+function fixPlay(){ if(!ON()) return; try{ const b=DB.querySelector('.db-btn'); if(!b) return; const t=b.textContent.trim(); if(/^▶\s*/.test(t)){ b.innerHTML=PLAY+'<span>'+t.replace(/^▶\s*/,'')+'</span>'; } }catch(e){} }
+{ const _r=renderDemoBar; renderDemoBar=function(){ const r=_r.apply(this,arguments); fixPlay(); fixPeriods(); return r; }; }
+{ const _a=applyConfig; applyConfig=function(){ const r=_a.apply(this,arguments); try{ requestAnimationFrame(fixFigures); }catch(e){} return r; }; }
+setTimeout(()=>{ fixFigures(); fixPlay(); },0);
+try{ let q=0; new MutationObserver(()=>{ if(q) return; q=1; requestAnimationFrame(()=>{ q=0; fixPeriods(); }); }).observe(DB,{subtree:true,childList:true,characterData:true}); }catch(e){}   /* the chapter card re-renders on its own */
+
+// visuals: the 3D callouts as light navy tags with a hairline; the meaning colour stays as a thin bar
+{ const _d=dsText; dsText=function(txt,col='#ee1c24'){ if(!ON()) return _d.apply(this,arguments);
+    const c=document.createElement('canvas'), x=c.getContext('2d'), F='500 28px "Space Grotesk",Arial,sans-serif'; x.font=F; const w=Math.ceil(x.measureText(txt).width)+44, H=52; c.width=w; c.height=H;   /* 52 high like the page's own tags: arLabel scales by width/52 */
+    x.fillStyle='rgba(2,39,54,.84)'; x.fillRect(0,0,w,H); x.strokeStyle='rgba(174,206,214,.28)'; x.lineWidth=2; x.strokeRect(1,1,w-2,H-2);
+    x.fillStyle=col; x.fillRect(0,0,4,H); x.font=F; x.fillStyle='#f2f6f7'; x.textBaseline='middle'; x.fillText(txt,22,H/2+1);
+    const tx=new T.CanvasTexture(c); tx.encoding=T.sRGBEncoding; const s=new T.Sprite(new T.SpriteMaterial({map:tx,transparent:true,depthTest:false,sizeAttenuation:false,fog:false}));
+    s.renderOrder=12; s.center.set(-.08,-.25); s.scale.set(.015*w/H,.015,1); s.visible=false; return dsAdd(s); }; }
+})();
+/*MUR-UNSLOP-END*/
 requestAnimationFrame(frame);
 })();
 </script>
